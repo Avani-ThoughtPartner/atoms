@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hydrogen Atom — Orbital Visualizer</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    color: #d4d4d8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .wrap {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 48px 16px 64px;
+  }
+  h1 {
+    font-size: 36px;
+    font-weight: 500;
+    color: #fff;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #71717a;
+  }
+  .hr {
+    margin-top: 16px;
+    height: 1px;
+    width: 100%;
+    background: #27272a;
+  }
+  .stage {
+    position: relative;
+    margin-top: 24px;
+    height: 500px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid #27272a;
+    background: #000;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+  }
+  @media (min-width: 768px) { .stage { height: 600px; } }
+  .stage canvas { display: block; cursor: grab; }
+  .stage canvas:active { cursor: grabbing; }
+  .label-bl {
+    position: absolute;
+    bottom: 12px;
+    left: 16px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    pointer-events: none;
+  }
+  .label-tr {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.4);
+    pointer-events: none;
+  }
+  .panel {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    border-radius: 12px;
+    border: 1px solid #27272a;
+    background: rgba(24,24,27,0.5);
+    padding: 24px;
+  }
+  @media (min-width: 768px) { .panel { grid-template-columns: 1fr 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .col-title {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: #71717a;
+    margin: 0;
+  }
+  .row { display: flex; flex-direction: column; gap: 4px; }
+  .row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #a1a1aa;
+  }
+  .row-head .val { color: #71717a; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: #3f3f46;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+  }
+  .clip-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .footer-note {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 10px;
+    color: #52525b;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>hydrogen atom</h1>
+      <p class="subtitle">Orbital probability density visualizer</p>
+      <div class="hr"></div>
+    </header>
+
+    <div class="stage" id="stage">
+      <div class="label-bl">HYDROGEN ATOM · ORBITAL PROBABILITY DENSITY</div>
+      <div class="label-tr" id="qn-label">n=4&nbsp;&nbsp;l=3&nbsp;&nbsp;m=1</div>
+    </div>
+
+    <div class="panel">
+      <div class="col">
+        <p class="col-title">QUANTUM NUMBERS</p>
+
+        <div class="row">
+          <div class="row-head"><span>n (Principal)</span><span class="val" id="n-val">4</span></div>
+          <input type="range" id="n-slider" min="1" max="7" step="1" value="4" />
+        </div>
+
+        <div class="row">
+          <div class="row-head"><span>l (Azimuthal)</span><span class="val" id="l-val">3</span></div>
+          <input type="range" id="l-slider" min="0" max="6" step="1" value="3" />
+        </div>
+
+        <div class="row">
+          <div class="row-head"><span>m (Magnetic)</span><span class="val" id="m-val">1</span></div>
+          <input type="range" id="m-slider" min="-3" max="3" step="1" value="1" />
+        </div>
+      </div>
+
+      <div class="col">
+        <p class="col-title">VISUALIZATION</p>
+
+        <div class="row">
+          <div class="row-head"><span>Color Intensity</span><span class="val" id="intensity-val">1.0</span></div>
+          <input type="range" id="intensity-slider" min="0.1" max="3" step="0.1" value="1" />
+        </div>
+
+        <div>
+          <p class="col-title" style="margin-bottom:8px;">PLANE CLIPPING</p>
+          <div class="clip-grid">
+            <div class="row">
+              <div class="row-head"><span>X</span><span class="val" id="clipx-val">1.00</span></div>
+              <input type="range" id="clipx-slider" min="0" max="1" step="0.01" value="1" />
+            </div>
+            <div class="row">
+              <div class="row-head"><span>Y</span><span class="val" id="clipy-val">1.00</span></div>
+              <input type="range" id="clipy-slider" min="0" max="1" step="0.01" value="1" />
+            </div>
+            <div class="row">
+              <div class="row-head"><span>Z</span><span class="val" id="clipz-val">1.00</span></div>
+              <input type="range" id="clipz-slider" min="0" max="1" step="0.01" value="1" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="footer-note">Drag to rotate · scroll to zoom</p>
+  </div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js";
+
+// ---------- Hydrogen wavefunction math ----------
+function assocLaguerre(n, alpha, x) {
+  if (n === 0) return 1;
+  if (n === 1) return 1 + alpha - x;
+  let Lkm1 = 1;
+  let Lk = 1 + alpha - x;
+  for (let k = 1; k < n; k++) {
+    const Lkp1 = ((2 * k + 1 + alpha - x) * Lk - (k + alpha) * Lkm1) / (k + 1);
+    Lkm1 = Lk;
+    Lk = Lkp1;
+  }
+  return Lk;
+}
+
+function assocLegendre(l, m, x) {
+  let pmm = 1;
+  if (m > 0) {
+    const somx2 = Math.sqrt(Math.max(0, 1 - x * x));
+    let fact = 1;
+    for (let i = 1; i <= m; i++) {
+      pmm *= -fact * somx2;
+      fact += 2;
+    }
+  }
+  if (l === m) return pmm;
+  let pmmp1 = x * (2 * m + 1) * pmm;
+  if (l === m + 1) return pmmp1;
+  let pll = 0;
+  for (let ll = m + 2; ll <= l; ll++) {
+    pll = ((2 * ll - 1) * x * pmmp1 - (ll + m - 1) * pmm) / (ll - m);
+    pmm = pmmp1;
+    pmmp1 = pll;
+  }
+  return pll;
+}
+
+function factorial(n) {
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+function probDensity(n, l, m, r, theta) {
+  const am = Math.abs(m);
+  const rho = (2 * r) / n;
+  const radialNorm = Math.sqrt(
+    (Math.pow(2 / n, 3) * factorial(n - l - 1)) / (2 * n * Math.pow(factorial(n + l), 3)),
+  );
+  const R =
+    radialNorm *
+    Math.exp(-rho / 2) *
+    Math.pow(rho, l) *
+    assocLaguerre(n - l - 1, 2 * l + 1, rho);
+
+  const cosT = Math.cos(theta);
+  const legendre = assocLegendre(l, am, cosT);
+  const angNorm = Math.sqrt(
+    ((2 * l + 1) / (4 * Math.PI)) * (factorial(l - am) / factorial(l + am)),
+  );
+  const Y = angNorm * legendre;
+
+  return R * R * Y * Y;
+}
+
+// ---------- State ----------
+let n = 4, l = 3, mQ = 1, intensity = 1, clipX = 1, clipY = 1, clipZ = 1;
+
+// ---------- Three.js setup ----------
+const stage = document.getElementById("stage");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+const camera = new THREE.PerspectiveCamera(50, stage.clientWidth / stage.clientHeight, 0.1, 2000);
+camera.position.set(0, 0, 45);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+stage.appendChild(renderer.domElement);
+
+// Orbit controls (drag + wheel)
+let isDragging = false, lastX = 0, lastY = 0, yaw = 0, pitch = 0, distance = 45;
+const el = renderer.domElement;
+el.addEventListener("pointerdown", (e) => {
+  isDragging = true;
+  lastX = e.clientX; lastY = e.clientY;
+  el.setPointerCapture(e.pointerId);
+});
+el.addEventListener("pointermove", (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  yaw -= dx * 0.005;
+  pitch -= dy * 0.005;
+  pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, pitch));
+});
+const stopDrag = (e) => {
+  isDragging = false;
+  try { el.releasePointerCapture(e.pointerId); } catch {}
+};
+el.addEventListener("pointerup", stopDrag);
+el.addEventListener("pointercancel", stopDrag);
+el.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  distance *= 1 + e.deltaY * 0.001;
+  distance = Math.max(10, Math.min(300, distance));
+}, { passive: false });
+
+// Heatmap shader material: navy -> blue -> cyan -> yellow -> red -> white-hot core
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uIntensity: { value: 1.0 },
+    uClip: { value: new THREE.Vector3(1, 1, 1) },
+    uSize: { value: 0.3 },
+  },
+  vertexShader: `
+    attribute float aProb;
+    varying float vProb;
+    varying vec3 vPos;
+    uniform float uSize;
+    void main() {
+      vProb = aProb;
+      vPos = position;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = uSize * (320.0 / -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    varying float vProb;
+    varying vec3 vPos;
+    uniform float uIntensity;
+    uniform vec3 uClip;
+
+    // Heatmap palette: dark navy -> blue -> cyan -> yellow -> red -> white-hot core
+    vec3 palette(float t) {
+      vec3 c0 = vec3(0.00, 0.00, 0.10);
+      vec3 c1 = vec3(0.05, 0.10, 0.65);
+      vec3 c2 = vec3(0.00, 0.75, 0.95);
+      vec3 c3 = vec3(0.95, 0.92, 0.10);
+      vec3 c4 = vec3(0.95, 0.15, 0.02);
+      vec3 c5 = vec3(1.00, 1.00, 1.00);
+      vec3 col;
+      if (t < 0.22)      col = mix(c0, c1, t / 0.22);
+      else if (t < 0.48) col = mix(c1, c2, (t - 0.22) / 0.26);
+      else if (t < 0.72) col = mix(c2, c3, (t - 0.48) / 0.24);
+      else if (t < 0.90) col = mix(c3, c4, (t - 0.72) / 0.18);
+      else               col = mix(c4, c5, (t - 0.90) / 0.10);
+      return col;
+    }
+
+    void main() {
+      vec2 c = gl_PointCoord - 0.5;
+      float d = length(c);
+      if (d > 0.5) discard;
+
+      float extent = 20.0;
+      if (abs(vPos.x) > uClip.x * extent) discard;
+      if (abs(vPos.y) > uClip.y * extent) discard;
+      if (abs(vPos.z) > uClip.z * extent) discard;
+
+      float p = clamp(pow(vProb, 0.45) * uIntensity, 0.0, 1.0);
+      vec3 col = palette(p);
+
+      // Sphere-like shading so each 0.3-sized point reads as a tiny sphere
+      vec2 lightDir = vec2(-0.35, 0.35);
+      float nz = sqrt(max(0.0, 1.0 - 4.0 * d * d));
+      float lambert = clamp(nz * 0.4 + dot(-c * 2.0, lightDir) * 0.15 + 0.6, 0.0, 1.0);
+      col *= lambert;
+
+      float alpha = smoothstep(0.5, 0.4, d);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.NormalBlending,
+});
+
+let points = null;
+
+function regeneratePointCloud() {
+  if (points) {
+    scene.remove(points);
+    points.geometry.dispose();
+    points = null;
+  }
+
+  const target = 500000;
+  const maxTries = target * 40;
+
+  const rMax = 2.2 * n * n + 4;
+  let peak = 0;
+  const gridR = 30, gridT = 30;
+  for (let i = 1; i <= gridR; i++) {
+    const r = (i / gridR) * rMax;
+    for (let j = 0; j < gridT; j++) {
+      const t = (j / (gridT - 1)) * Math.PI;
+      const p = probDensity(n, l, mQ, r, t) * r * r * Math.sin(t);
+      if (p > peak) peak = p;
+    }
+  }
+  if (peak <= 0) peak = 1;
+
+  const positions = new Float32Array(target * 3);
+  const probs = new Float32Array(target);
+  let accepted = 0, tries = 0;
+  const scale = 20 / rMax;
+
+  while (accepted < target && tries < maxTries) {
+    tries++;
+    const r = Math.random() * rMax;
+    const cosT = 2 * Math.random() - 1;
+    const theta = Math.acos(cosT);
+    const phi = Math.random() * 2 * Math.PI;
+    const p = probDensity(n, l, mQ, r, theta) * r * r * Math.sin(theta);
+    if (Math.random() * peak < p) {
+      const sinT = Math.sin(theta);
+      positions[accepted * 3] = r * sinT * Math.cos(phi) * scale;
+      positions[accepted * 3 + 1] = r * cosT * scale;
+      positions[accepted * 3 + 2] = r * sinT * Math.sin(phi) * scale;
+      probs[accepted] = Math.min(1, p / peak);
+      accepted++;
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions.slice(0, accepted * 3), 3));
+  geometry.setAttribute("aProb", new THREE.BufferAttribute(probs.slice(0, accepted), 1));
+
+  points = new THREE.Points(geometry, material);
+  scene.add(points);
+}
+
+regeneratePointCloud();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const cx = distance * Math.cos(pitch) * Math.sin(yaw);
+  const cy = distance * Math.sin(pitch);
+  const cz = distance * Math.cos(pitch) * Math.cos(yaw);
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(0, 0, 0);
+  material.uniforms.uClip.value.set(clipX, clipY, clipZ);
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener("resize", () => {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
+
+// ---------- UI wiring ----------
+const qnLabel = document.getElementById("qn-label");
+function updateLabel() {
+  qnLabel.innerHTML = `n=${n}&nbsp;&nbsp;l=${l}&nbsp;&nbsp;m=${mQ}`;
+}
+
+const nSlider = document.getElementById("n-slider");
+const lSlider = document.getElementById("l-slider");
+const mSlider = document.getElementById("m-slider");
+const nVal = document.getElementById("n-val");
+const lVal = document.getElementById("l-val");
+const mVal = document.getElementById("m-val");
+
+function clampLM() {
+  lSlider.max = String(Math.max(0, n - 1));
+  if (l > n - 1) l = n - 1;
+  lSlider.value = String(l);
+  lVal.textContent = String(l);
+
+  mSlider.min = String(-l);
+  mSlider.max = String(l);
+  if (Math.abs(mQ) > l) mQ = Math.max(-l, Math.min(l, mQ));
+  mSlider.value = String(mQ);
+  mVal.textContent = String(mQ);
+}
+
+nSlider.addEventListener("input", () => {
+  n = parseInt(nSlider.value, 10);
+  nVal.textContent = String(n);
+  clampLM();
+  updateLabel();
+  regeneratePointCloud();
+});
+lSlider.addEventListener("input", () => {
+  l = parseInt(lSlider.value, 10);
+  lVal.textContent = String(l);
+  clampLM();
+  updateLabel();
+  regeneratePointCloud();
+});
+mSlider.addEventListener("input", () => {
+  mQ = parseInt(mSlider.value, 10);
+  mVal.textContent = String(mQ);
+  updateLabel();
+  regeneratePointCloud();
+});
+
+const intensitySlider = document.getElementById("intensity-slider");
+const intensityVal = document.getElementById("intensity-val");
+intensitySlider.addEventListener("input", () => {
+  intensity = parseFloat(intensitySlider.value);
+  intensityVal.textContent = intensity.toFixed(1);
+  material.uniforms.uIntensity.value = intensity;
+});
+
+function wireClip(sliderId, valId, setter) {
+  const slider = document.getElementById(sliderId);
+  const val = document.getElementById(valId);
+  slider.addEventListener("input", () => {
+    const v = parseFloat(slider.value);
+    val.textContent = v.toFixed(2);
+    setter(v);
+  });
+}
+wireClip("clipx-slider", "clipx-val", (v) => (clipX = v));
+wireClip("clipy-slider", "clipy-val", (v) => (clipY = v));
+wireClip("clipz-slider", "clipz-val", (v) => (clipZ = v));
+</script>
+</body>
+</html>
